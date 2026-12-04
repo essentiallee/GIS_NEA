@@ -1,0 +1,40 @@
+{
+  "created_utc": "2026-12-03T21:54:48.673915+00:00",
+  "purpose": "Display only: no change to analytical NTAs, recipient assignments or dollars.",
+  "water_method": "Regional coastal water from DCP boroughs and Census context, augmented by NYC planimetric hydrography and the USGS Hudson estuary polygon. Context outside NYC is generalized.",
+  "extent_wgs84": [
+    -75.0,
+    39.9,
+    -72.6,
+    41.7
+  ],
+  "overlay_precision_us_survey_feet": 1,
+  "simplification_us_survey_feet": {
+    "DCP_boroughs": 20,
+    "NYC_hydrography": 20,
+    "USGS_estuary": 20,
+    "Census_context": 80
+  },
+  "sources": [
+    {
+      "url": "https://data.cityofnewyork.us/resource/gthc-hcne.geojson?$limit=10",
+      "file": "boroughs.geojson",
+      "sha256": "be770a4463b68c2bacc0b0443380fe77936be0fb9c1835b5e9de53ff21effc34"
+    },
+    {
+      "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.geojson?$select=the_geom,name&$limit=5000",
+      "file": "hydrography.geojson",
+      "sha256": "d892c9f04c1fd0d021981eba2730f560f336ca5eafaff371524694ec6d59a5ab"
+    },
+    {
+      "url": "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12/query?f=geojson&where=1%3D1&outFields=GNIS_NAME%2CFTYPE&outSR=4326&geometry=-74.02%2C40.75&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&geometryPrecision=6&maxAllowableOffset=3e-05",
+      "file": "estuary.geojson",
+      "sha256": "9373c153c4288b2101788fe1388486afa87b4a55dee274f38840931bad6ae4bb"
+    },
+    {
+      "url": "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip",
+      "file": "counties.zip",
+      "sha256": "da4051717caec55c75e3748c3608c2a3dbde8d1ff401bbaf4f952e3c3fb63ef1"
+    }
+  ]
+}

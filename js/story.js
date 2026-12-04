@@ -1,3 +1,4 @@
+import { createScenario } from './scenario.js?v=20261203-full-participants';
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6/dist/maplibre-gl.mjs';
 
 // This small file replaces the template's full-page story layout with two panels.
@@ -14,6 +15,7 @@ let ready = false;
 let animation = 0;
 let baseZoom = 9.5;
 let popup;
+let scenarioView;
 let transitionProgress = 1;
 const legendOpen = {3:false};
 let values = { growth: 0, year: 0, group: 0 };
@@ -73,9 +75,10 @@ function layer(id, type, sourceId, paint, extra = {}) {
 }
 function visible(id, show) { map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none'); }
 
-function addMapLayers(prepared, ntas, directory) {
+function addMapLayers(prepared, ntas, directory, basemap) {
   // Python has already joined, grouped, buffered, and exported these layers.
   // The browser only displays them and interpolates the funding heights.
+  source('basemap',basemap);
   source('ntas', ntas);
   source('directory', directory);
   for (const [id, geojson] of Object.entries(prepared)) source(id, geojson);
@@ -83,6 +86,16 @@ function addMapLayers(prepared, ntas, directory) {
   layer('nta-fill', 'fill', 'ntas', { 'fill-color': ['get', 'color'], 'fill-opacity': 0 });
   layer('nta-change','fill','ntas',{'fill-color':['get','change_color'],'fill-opacity':.72},{layout:{visibility:'none'}});
   layer('nta-lines', 'line', 'ntas', { 'line-color': '#b9bcb4', 'line-width': .45, 'line-opacity': .7 });
+  // Draw the water above water-inclusive NTA display polygons/lines.
+  // This keeps water pale gray while land and analytical assignments stay intact.
+  layer('shoreline-water','fill','basemap',{
+    'fill-color':'#f1f2f2','fill-opacity':1
+  },{filter:['==',['get','kind'],'water']});
+  layer('borough-outlines','line','basemap',{
+    'line-color':'#8d9092',
+    'line-width':['interpolate',['linear'],['zoom'],9,1.1,13,1.5],
+    'line-opacity':.9
+  },{filter:['==',['get','kind'],'borough']});
   layer('directory-points', 'circle', 'directory', {
     'circle-radius': 1.7, 'circle-color': '#484a44', 'circle-opacity': .35,
     'circle-stroke-width': 0
@@ -155,8 +168,9 @@ function animateFunding(target) {
 }
 
 function camera(index, duration = 1300) {
+  if(index>=6 && scenarioView){scenarioView.fitCase(duration);return;}
   const tilted = index >= 1 && index <= 4;
-  const introInset = index === 0 && map.getContainer().clientWidth >= 600 ? .5 : 0;
+  const introInset = (index === 0 || index === 5) && map.getContainer().clientWidth >= 600 ? .5 : 0;
   const center = introInset ? [-73.94,40.687] : [-73.98,40.71];
   map.easeTo({ center, zoom: baseZoom - (tilted ? .3 : introInset),
     pitch: tilted ? 52 : 0, bearing: tilted ? -10 : 0,
@@ -165,6 +179,8 @@ function camera(index, duration = 1300) {
 
 function renderLegend(index, data) {
   const palette = data.palette;
+  const caseColor=scenarioView?.current.color || '#ba9973';
+  const floorLabel='$'+data.scenario.settings.floor_usd.toLocaleString();
   const key = palette.MN0502 || '#a998b6';
   const directoryCount = data.stats.directory_records;
   const rows = [
@@ -185,45 +201,66 @@ function renderLegend(index, data) {
       [palette.MN1001,'Harlem (South) · MN1001']],
     [[ '#766b7f','Darker NTA color · bottom: recipient decreases'],
       ['#d8d2dc','Lighter NTA color · top: recipient increases']],
-    [...data.changeClasses.map(c=>[c.color,c.label]),
-      ['#ffffff','White: no nonzero net funding in this NTA series'],
-      ['#484a44','12 largest mapped recipient declines, one per coordinate','dot'],
-      ['#999999','Half-mile radius (2,640 US survey feet)','ring']],
-    data.venueTypes.slice(0,4).map(t=>[t.color,`${t.type} · ${t.count} directory records`,'ring']),
-    [['#484a44','Nodes: the 12 selected NEA recipients with recorded funding declines','dot'],
-      ['#6b967e','Links: each example connects to its nearest other selected example','dashed']]
+    [[key,'Numbered circle: cohort institution count in one NTA','ring'],
+      [key,'Fine links anchor separated count labels to their NTA','line'],
+      [key,'NTA hue: same neighborhood colors as Chapter 5'],
+      [green,'Chart green: FY2024 positive net support'],
+      ['#e4e5e0','Chart gray: FY2024 gap to the assumed floor'],
+      ['#766b7f','Map dark NTA fill: FY2025 below '+floorLabel],
+      ['#d8d2dc','Map light NTA fill: FY2025 at or above '+floorLabel],
+      ['#b9bcb4','Unassigned NTA: neutral gray; listed separately']],
+    [[caseColor,'NTA color: the selected neighborhood'],
+      [caseColor,'Numbered points: all mapped contributors','ring'],
+      [caseColor,'Moving dots: their simulated yearly set-asides','dot'],
+      [caseColor,'Paths: schematic same-NTA contributions','dashed']],
+    [['#c9cbc5','Gray bars: observed positive FY2025 net support'],
+      [green,'Green bars: simulated transfers to the assumed floor'],
+      ['#a1a1a1','Reference line: assumed '+floorLabel+' support floor','line'],
+      [caseColor,'Paths: same-NTA allocations to all mapped recipients','dashed']]
+
   ];
-  if (index === 0 || index === 6) rows[index] = data.venueTypes.map(t=>[t.color,`${t.type} · ${t.count}`,'ring']);
-  legend.classList.toggle('venue-legend',index === 0 || index === 6);
+  const exploring=index>=6&&scenarioView?.exploring;
+  if(exploring)rows[index]=[
+    [caseColor,'NTA color: select a neighborhood to run its scenario'],
+    ['#b9bcb4','Gray NTA: no assigned NEA records in this dataset'],
+    ['#a1a1a1','NTA boundary; every neighborhood is selectable','line']
+  ];
+  if (index === 0) rows[index] = data.venueTypes.map(t=>[t.color,`${t.type} · ${t.count}`,'ring']);
+  legend.classList.toggle('venue-legend',index === 0);
   const notes = [
     `${directoryCount.toLocaleString()} mapped DCLA records · October 2026. Equal-size ring = one record; color = recorded discipline. Co-located records remain overlapped; operating status unverified.`,
     '',
     'Total funding fell 58.1%, unevenly: 112 mapped recipients increased; 351 decreased. Heights use the same scale as FY2024 and show positive net amounts only. Lincoln Center: $145,000 to −$75,000; its bar stops at zero, while the signed −$220,000 change remains in the records. Extremes are ranked by mapped recipient dollar change; tied increases are both highlighted.',
     'Example NTA hues are listed above; the full key is below. Color identifies neighborhood, not funding rank. Height = positive FY2025 recipient net obligations (USD).',
     'One bar = one NTA, using the same neighborhood hue as Chapter 4. All decrease magnitudes are stacked below all increase magnitudes. Height = total absolute recipient change, not net funding: net change = upper gains minus lower losses. $100,000 = 1,200 map meters; this is not building height. Select a slice to inspect its recipient.',
-    'Shading = signed NTA net change, FY2025 minus FY2024 (USD). Points are selected by recipient-level dollar decline, not NTA rank. Buffers use projected straight-line distance; this does not map poverty or visitor journeys.',
-    'Same ring colors as Chapter 1: recorded DCLA discipline, October 2026. Equal ring size does not encode funding. The discipline-to-NEA linkage remains pending.',
-    'Nearest neighbors use projected distance among these 12 examples only. Links are illustrative proposals, not verified partnerships or transfers; line width encodes no amount.'
+    'Chart uses the FY2024 baseline; map shades and group counts describe FY2025. NTA count circles group the FY2024-positive cohort, not all cultural venues. Select a circle to zoom and open its chart group; select an NTA heading to zoom from the chart. Individual dark/light recipient points appear in the selected NTA or at closer zoom. All '+data.scenario.stats.eligible+' cohort records remain in the chart: '+data.scenario.stats.mapped+' have mapped locations; '+data.scenario.stats.unmapped_coordinates+' remain listed without coordinates. '+data.scenario.stats.below+' fall below the assumed floor. Chart: green FY2024 support + gray gap to '+floorLabel+'; labels show FY2024 support / floor. Open an NTA and select an institution to zoom in. The floor is not a verified survival cost.',
+    data.scenario.settings.savings_percent+'% saved / '+(100-data.scenario.settings.savings_percent)+'% retained in FY2022–24. Pool totals include all contributors in this NTA. Numbers identify all mapped contributors ranked by total simulated contribution, not by annual grant amount. Select a numbered point for its FY2022–24 yearly set-asides and total. The pool node is a diagram account, not a bank address. Co-located records remain overlapped.',
+    'Same '+data.scenario.settings.savings_percent+'% rule and assumed floor in each case. Transfers are proportional to shortfalls, capped at need and restricted to the NTA. All cohort recipients are listed; mapped recipients have numbered points. Paths illustrate allocations, not verified partnerships or cash transfers. Reaching the floor does not establish survival.'
+
   ];
+  if(exploring)notes[index]='Citywide selection view. Choose an NTA on the map or in the NTA selector. The same 30% set-aside and $25,000 assumed floor apply everywhere. Gray areas have no assigned NEA records in this dataset; this does not establish the absence of cultural institutions.';
   if (index === 3) rows[index].push(['#999999','Hollow point: no positive FY2025 recipient net amount','ring']);
+  rows[index].push(['#8d9092','NYC borough boundaries','line'],['#f1f2f2','Water']);
   if (index > 0) rows[index].push(['#b9bcb4','2020 NTA boundaries','line']);
-  if ([3,4,7].includes(index)) rows[index].push(['#484a44','Faint dots: DCLA directory locations, for context','dot']);
+  if ([3,4].includes(index)) rows[index].push(['#484a44','Faint dots: DCLA directory locations, for context','dot']);
   const titles = ['VENUE TYPES','FY2024 FUNDING','FY2025 FUNDING','RECIPIENTS BY NTA',
-    'STACKED LOSSES AND GAINS','NTA CHANGE + SELECTED DECLINES','VENUE TYPES','PROPOSED ALLIANCE'];
+    'STACKED LOSSES AND GAINS','ASSUMED SUPPORT FLOOR','SPECULATIVE RESERVE','SPECULATIVE REDISTRIBUTION'];
   legend.replaceChildren();
   const title = document.createElement('h2');
   title.className = 'legend-title';
   title.textContent = `${String(index+1).padStart(2,'0')} / ${titles[index]}`;
   legend.append(title);
   const rowsContainer = document.createElement('div');
-  rowsContainer.className = (index === 0 || index === 6) ? 'legend-types-grid' : 'legend-rows';
+  rowsContainer.className = (index === 0) ? 'legend-types-grid' : 'legend-rows';
   legend.append(rowsContainer);
-  rows[index].forEach(([color, label, shape]) => {
+  rows[index].forEach(([color, label, shape], rowIndex) => {
     const row = document.createElement('div'); row.className = 'legend-row';
     const swatch = document.createElement('span'); swatch.className = `swatch ${shape || ''}`;
     swatch.style.setProperty('--color', color);
     const text = document.createElement('span'); text.textContent = label;
-    row.append(swatch, text); rowsContainer.append(row);
+    row.append(swatch, text);
+    if(index===0 && rowIndex>=data.venueTypes.length) legend.append(row);
+    else rowsContainer.append(row);
   });
   const note = document.createElement('p'); note.className = 'legend-note'; note.textContent = notes[index];
   if(notes[index]) legend.append(note);
@@ -234,12 +271,13 @@ function renderLegend(index, data) {
       'Linear height reference: $100,000 is 4× the height of $25,000.';
     legend.append(scale);
   }
-  if (index === 3 || index === 4) {
+  if (index === 3 || index === 4 || index === 5) {
     const details = document.createElement('details'); details.className = 'nta-key';
     const summary = document.createElement('summary');
-    summary.textContent = `All ${data.ntaLegend.length} NTA colors — names and codes`;
+    const ntaKey=index===5 ? data.scenario.cohort_groups.filter(g=>g.id!=='UNMAPPED') : data.ntaLegend;
+    summary.textContent = `All ${ntaKey.length} NTA colors — names and codes`;
     const list = document.createElement('div'); list.className = 'nta-key-list';
-    for (const nta of data.ntaLegend) {
+    for (const nta of ntaKey) {
       const row = document.createElement('div'); row.className = 'legend-row';
       const swatch = document.createElement('span'); swatch.className = 'swatch';
       swatch.style.setProperty('--color', nta.color);
@@ -248,8 +286,8 @@ function renderLegend(index, data) {
     }
     details.append(summary,list); legend.append(details);
   }
-  const badges = ['Landscape','FY2024','FY2025','NTA groups','Loss / gain','Selection','Venue types','Alliance'];
-  document.querySelector('#map-label').textContent = `${String(index+1).padStart(2,'0')}|08 ${badges[index]}`;
+  const badges = ['Landscape','FY2024','FY2025','NTA groups','Loss / gain','Floor','Reserve','Redistribute'];
+  document.querySelector('#map-label').value = String(index);
   legend.classList.toggle('chart-legend',index===4);
   legend.classList.toggle('is-collapsed',index===3 && !legendOpen[3]);
   const content = document.createElement('div'); content.className='legend-content';
@@ -282,7 +320,7 @@ function activate(index, data) {
   map.setPaintProperty('nta-fill', 'fill-opacity', ['case',['get','has_funding_records'], index === 3 ? .1 : index === 4 ? .04 : 0, 0]);
   map.setPaintProperty('nta-lines','line-width',index === 0 ? .3 : .45);
   map.setPaintProperty('nta-lines','line-opacity',index === 0 ? .4 : .7);
-  const typedVenues = index === 0 || index === 6;
+  const typedVenues = index === 0;
   map.setPaintProperty('directory-points','circle-color', typedVenues ? paper : '#484a44');
   map.setPaintProperty('directory-points','circle-stroke-color',typedVenues ? ['coalesce',['get','type_color'],'#b9bcb4'] : '#484a44');
   map.setPaintProperty('directory-points','circle-stroke-width',typedVenues ? 1 : 0);
@@ -303,8 +341,8 @@ function activate(index, data) {
 
   if (index === 2) visible('change-extremes',true);
   if (index === 4) visible('nta-change-stacks',true);
-  if (index === 5) ['nta-change','buffers-fill','buffers-lines','anchor-points'].forEach(id => visible(id,true));
-  if (index === 7) ['proposal-links','proposal-rings','anchor-points'].forEach(id => visible(id,true));
+  visible('directory-points',index<5);
+  scenarioView?.activate(index);
   animateFunding({ growth: index === 0 ? 0 : 1, year: index >= 2 ? 1 : 0, group: index === 3 ? 1 : 0 });
 }
 
@@ -406,24 +444,36 @@ function setupClicks() {
 }
 
 async function start() {
-  const paths = ['data/funding.json','data/story-ntas.geojson','data/dcla-organizations.geojson','data/chapters.json','data/map-sources.json'];
-  const [data, ntas, directory, chapters, prepared] = await Promise.all(paths.map(async path => {
+  const paths = ['data/funding.json','data/story-ntas.geojson','data/dcla-organizations.geojson','data/chapters.json','data/map-sources.json','data/scenario.json','data/basemap.geojson'];
+  const [data, ntas, directory, chapters, prepared, scenarioData, basemap] = await Promise.all(paths.map(async path => {
     const response = await fetch(path, {cache:'no-store'});
     if (!response.ok) throw new Error(`Could not load ${path}`);
     return response.json();
   }));
+  data.scenario=scenarioData;
   renderChapters(chapters);
+  const chapterSelect=document.querySelector('#map-label');
+  chapterSelect.replaceChildren(...chapters.map((chapter,index)=>{
+    const option=document.createElement('option');
+    option.value=String(index);
+    option.textContent=String(index+1).padStart(2,'0')+' | 08 '+chapter.title;
+    return option;
+  }));
+  scenarioView=createScenario(map,maplibregl,scenarioData);
+  document.addEventListener('scenario-case-change',()=>renderLegend(activeChapter,data));
   setupChangeChart(data);
   function goToChapter(index){
     const target=document.querySelector('#chapter-'+(index+1));
     story.scrollTo({top:target.offsetTop,behavior:reduceMotion?'instant':'smooth'});
   }
+  chapterSelect.addEventListener('change',()=>goToChapter(Number(chapterSelect.value)));
   for(const id of ['next-chapter','next-chapter-right']) document.querySelector('#'+id).addEventListener('click',()=>goToChapter(Math.min(7,activeChapter+1)));
   for(const id of ['previous-chapter','previous-chapter-right']) document.querySelector('#'+id).addEventListener('click',()=>goToChapter(Math.max(0,activeChapter-1)));
   setupStoryScroll(data);
   renderLegend(0, data);
   if (!map.isStyleLoaded()) await new Promise(resolve => map.once('load', resolve));
-  addMapLayers(prepared, ntas, directory);
+  addMapLayers(prepared, ntas, directory, basemap);
+  scenarioView.addLayers();
   map.fitBounds([[-74.26,40.49],[-73.70,40.92]], {padding:{top:85,bottom:160,left:45,right:45},duration:0});
   baseZoom = map.getZoom();
   ready = true;
@@ -441,7 +491,7 @@ async function start() {
     camera(activeChapter, 0);
   }).observe(document.querySelector('.map-panel'));
   // A read-only handle helps inspect the local prototype in browser developer tools.
-  window.alliance = { map, data, get chapter() { return activeChapter + 1; }, get values() { return {...values}; } };
+  window.alliance = { map, data, scenario:scenarioView, get chapter() { return activeChapter + 1; }, get values() { return {...values}; } };
 }
 start().catch(error => {
   console.error(error);

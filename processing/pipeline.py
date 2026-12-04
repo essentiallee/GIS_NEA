@@ -14,6 +14,8 @@ import geopandas as gpd
 import pandas as pd
 import pyproj
 
+from reserve_scenario import build_scenario
+
 # Use installed projection definitions consistently, including offline/local runs.
 # An unavailable remote grid must not turn projected coordinates into infinity.
 pyproj.network.set_network_enabled(False)
@@ -356,11 +358,13 @@ def run_pipeline(config, project_root=ROOT, output_dir=None):
             web = temporary/'web'
             web.mkdir()
             stats = export_web(connection,web,palette,root/'content/chapters.json')
+            scenario_stats = build_scenario(connection,web,palette)
             counts = {table:connection.sql(f'SELECT count(*) FROM {table}').fetchone()[0]
                       for table in ['transactions','recipients','ntas','directory_all','directory','anchors','proposal_links']}
             audit = dict(connection.sql('SELECT result,count(*) FROM nta_assignment_audit GROUP BY result').fetchall())
             manifest = {'created_utc':datetime.now(timezone.utc).isoformat(),'duckdb_version':duckdb.__version__,
-                'counts':counts,'funding':stats,'nta_assignment_audit':audit,
+                'counts':counts,'funding':stats,'reserve_scenario':scenario_stats,
+                'scenario_settings':json.loads((Path(__file__).parent/'scenario-settings.json').read_text()),'nta_assignment_audit':audit,
                 'invalid_tract_geometries_repaired':invalid_geometries,
                 'distance_method':'EPSG:2263, US survey feet; radius 2640 feet',
                 'nta_rule':'Historical recorded assignment retained; full-geometry spatial join exported as audit.',
@@ -368,12 +372,15 @@ def run_pipeline(config, project_root=ROOT, output_dir=None):
             write_json(web/'processing-manifest.json',manifest)
             reports = temporary/'reports'
             reports.mkdir()
-            for table in ['accounting','nta_assignment_audit','nearby_counts','nta_change_stacks']:
+            for table in ['accounting','nta_assignment_audit','nearby_counts','nta_change_stacks',
+                          'recipient_years','support_gaps','reserve_contributions',
+                          'nta_reserve_history','nta_scenario_budget','scenario_allocations']:
                 connection.sql(f'SELECT * FROM {table}').df().to_csv(reports/f'{table}.csv',index=False)
             connection.sql('SELECT * FROM annual_funding').write_parquet(str(reports/'annual_funding.parquet'))
             connection.sql('SELECT id,name,geocode_status,nta,cents2024,cents2025 FROM recipients WHERE longitude IS NULL').df().to_csv(reports/'unlocated_recipients.csv',index=False)
             connection.sql('SELECT id,name,cents2024,cents2025,recipient_count FROM nta_funding ORDER BY id').df().to_csv(reports/'nta_funding.csv',index=False)
             connection.sql('SELECT id,name,cents2024,cents2025,recipient_count FROM nta_funding ORDER BY id').write_parquet(str(reports/'nta_funding.parquet'))
+            connection.sql('SELECT * FROM scenario_allocations').write_parquet(str(reports/'scenario_allocations.parquet'))
             write_json(reports/'processing-manifest.json',manifest)
             print(json.dumps(manifest,indent=2))
             # Remove input views: the resulting query database is self-contained.

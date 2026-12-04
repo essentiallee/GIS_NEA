@@ -168,3 +168,127 @@ h1{font-size:15px;line-height:22px;font-weight:700;margin:0}
 .scale-with-north .maplibregl-ctrl-scale{float:none!important;margin:0!important}
 .north-indicator{display:flex;flex-direction:column;align-items:center;gap:3px;color:#a1a1a1;font-size:9px;line-height:12px;font-family:'Space Mono',monospace}
 .north-indicator svg{display:block;width:22px;height:28px;transform-origin:center}
+
+/* Chapters 6–8: the same white/gray system, with observed and speculative
+   data separated by plain labels, outlines and restrained NTA colors. */
+.scenario-panel{width:100%;max-width:700px;margin-top:24px;font-size:10px;line-height:17px}
+.scenario-heading{font-size:12px;font-weight:400;line-height:21px;text-transform:uppercase;margin:0 0 12px}
+.scenario-note{font-size:9px;line-height:16px;margin:10px 0;overflow-wrap:anywhere}
+.scenario-filter{display:flex;align-items:center;gap:8px;margin:16px 0;font-size:9px}
+.scenario-filter select{max-width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--border);border-radius:18px;padding:7px 10px}
+.case-tab{font:inherit;font-size:9px;color:inherit;border:1px solid #eeede9;border-radius:18px;background:#fff;padding:7px 12px}
+.case-tab:hover{background:#fafaf8}
+.scenario-progress{width:100%;height:3px;accent-color:#73987b;margin:14px 0;border:0;display:block}
+.scenario-state{font-size:11px;line-height:20px;margin:15px 0}
+.case-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.case-tab[aria-pressed=true]{background:#f1f1ed}
+.floor-rows{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.floor-row,.transfer-row{display:grid;grid-template-columns:minmax(160px,1.25fr) minmax(80px,1fr) 72px;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid #f1f1ed;background:#fff;color:inherit;font:inherit;font-size:9px;text-align:left;padding:11px 0;min-height:48px}
+.floor-row:hover,.transfer-row:hover,.floor-row[aria-pressed=true]{background:#fafaf8}
+.floor-name{min-width:0;overflow-wrap:anywhere}
+.floor-name small{display:block;font-size:8px;line-height:14px;margin-top:3px}
+.floor-plot,.transfer-plot{position:relative;display:block;height:16px}
+.floor-support,.floor-gap,.transfer-observed,.transfer-topup{position:absolute;top:0;height:100%;display:block}
+.floor-support,.transfer-observed{left:0;background:#c9cbc5}
+.floor-gap{background:var(--nta-dark,#777)}
+.floor-amount,.transfer-amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scenario-detail{font-size:9px;line-height:16px;padding:16px 20px;border:1px solid #eeede9;border-radius:24px;box-shadow:0 3px 8px #0001;margin:16px 0;overflow-wrap:anywhere}
+.scenario-detail strong{font-size:10px;font-weight:400}
+.scenario-detail p{margin:6px 0 0}
+.ledger-row{display:grid;grid-template-columns:65px minmax(100px,1fr) 130px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #f1f1ed;font-size:9px}
+.ledger-row small{grid-column:2/-1;font-size:8px;line-height:14px}
+.ledger-bar{display:flex;height:15px;width:100%}
+.ledger-retained{background:#d4d5cf}.ledger-saved{background:#ba9973}
+.transfer-plot:after{content:'';position:absolute;left:var(--floor-position);top:-8px;height:32px;border-left:1px dashed #a1a1a1;pointer-events:none}
+.transfer-topup{background:#73987b}
+.transfer-axis{display:grid;grid-template-columns:minmax(160px,1.25fr) minmax(80px,1fr) 72px;gap:14px;font-size:8px;margin:20px 0 12px}
+.transfer-axis span:last-child{text-align:right}
+.case-summary{width:100%;margin:28px 0 12px;border-collapse:collapse;font-size:9px;line-height:15px}
+.case-summary caption{text-align:left;font-size:10px;text-transform:uppercase;margin-bottom:14px}
+.case-summary th,.case-summary td{font-weight:400;padding:9px 5px;border-bottom:1px solid #eeede9;text-align:right;vertical-align:top}
+.case-summary th:first-child{text-align:left}
+.case-summary button{font:inherit;background:transparent;border:0;color:inherit;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.scenario-map-index{font-family:'Space Mono',monospace;font-size:10px;color:#888;white-space:nowrap;pointer-events:none;background:#ffffffb8;padding:0 2px}
+.scenario-pool{display:flex;align-items:center;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--pool-color,#ba9973);border-radius:28px;padding:14px 16px;font-family:'Space Mono',monospace;color:#a1a1a1;box-shadow:0 3px 8px #0001;min-width:125px;pointer-events:none}
+.pool-caption{font-size:9px;letter-spacing:.04em}
+.pool-value{font-size:13px;font-weight:400;white-space:nowrap}
+.scenario-pool small{font-size:7px;line-height:11px;max-width:115px;text-align:center}
+@media(max-width:900px){
+.scenario-panel{margin-top:20px;font-size:9px}
+.scenario-heading{font-size:11px;line-height:18px}
+.floor-row,.transfer-row,.transfer-axis{grid-template-columns:minmax(100px,1.1fr) minmax(70px,1fr) 55px;gap:8px;font-size:8px}
+.floor-amount,.transfer-amount{font-size:8px}
+.floor-name small{font-size:7px}
+.scenario-note{font-size:8px;line-height:14px}
+.ledger-row{grid-template-columns:45px minmax(70px,1fr) 95px;gap:8px;font-size:8px}
+.ledger-row small{font-size:7px}
+.case-summary{font-size:8px}
+.case-summary th,.case-summary td{padding:8px 3px}
+.scenario-pool{padding:9px 12px;border-radius:23px;min-width:100px}
+.pool-value{font-size:11px}
+}
+
+.swatch.outline{border:1px solid var(--color);background:transparent}
+.floor-axis{display:grid;grid-template-columns:minmax(160px,1.25fr) minmax(80px,1fr) 72px;gap:14px;margin:16px 0 8px;font-size:8px}
+.floor-axis span:last-child{text-align:right}
+.scenario-progress{appearance:none;background:#eeede9}
+.scenario-progress::-webkit-progress-bar{background:#eeede9}
+.scenario-progress::-webkit-progress-value{background:#73987b}
+.scenario-progress::-moz-progress-bar{background:#73987b}
+@media(max-width:900px){.floor-axis{grid-template-columns:minmax(100px,1.1fr) minmax(70px,1fr) 55px;gap:8px;font-size:7px}}
+
+/* Chapter 6: complete, keyboard-accessible NTA accordion. */
+.nta-cohort-group{border-bottom:1px solid #eeede9}
+.nta-cohort-heading{padding:14px 8px;cursor:pointer;font-size:10px;line-height:18px}
+.nta-cohort-heading:focus-visible,.floor-row:focus-visible{outline:1px solid #888;outline-offset:-1px;border-radius:8px}
+.nta-cohort-swatch{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 9px}
+.nta-cohort-title{display:inline;overflow-wrap:anywhere}
+.nta-cohort-title small{display:block;margin-left:29px;font-size:8px;line-height:16px}
+.nta-cohort-members{padding:0 8px 10px}
+.floor-row[aria-pressed=true]{box-shadow:inset 2px 0 #a1a1a1}
+
+/* Fixed NTA counts at city scale; recipient points at neighborhood scale. */
+.nta-map-cluster{width:var(--cluster-size,30px);height:var(--cluster-size,30px);border:1px solid var(--nta-color);border-radius:50%;background:color-mix(in srgb,var(--nta-color) 30%,white);color:#626262;font-family:'Space Mono',monospace;font-size:11px;line-height:1;cursor:pointer;box-shadow:0 2px 4px #0001;padding:0;display:flex;align-items:center;justify-content:center}
+.nta-map-cluster[hidden]{display:none}
+.nta-map-cluster:hover,.nta-map-cluster:focus-visible{background:var(--nta-color);color:#fff;outline:2px solid #fff;outline-offset:2px;z-index:3}
+.nta-cohort-group[data-selected=true]>.nta-cohort-heading{background:#fafaf8;border-radius:12px}
+
+.scenario-pool[hidden],.scenario-map-index[hidden]{display:none}
+.scenario-nta-select{display:block;max-width:100%;width:100%;font:inherit;font-size:9px;color:inherit;border:1px solid #eeede9;border-radius:14px;padding:7px 10px;background:#fff;margin-top:5px}
+.case-tabs label{min-width:0;max-width:100%;flex:1}
+
+.contribution-detail-table{width:100%;border-collapse:collapse;font-size:9px;line-height:16px;margin:14px 0}
+.contribution-detail-table th,.contribution-detail-table td{padding:7px 3px;border-bottom:1px solid #eeede9;font-weight:400;text-align:right;vertical-align:top}
+.contribution-detail-table th:first-child{text-align:left}
+.contribution-total{border-top:1px solid #eeede9;padding-top:10px}
+
+.contributor-popup .maplibregl-popup-content{max-height:500px}
+@media(max-width:900px){.contributor-popup .maplibregl-popup-content{max-height:32dvh}}
+
+/* Direct chapter selection retains the rounded map navigation pill. */
+.chapter-switch{width:280px}
+.chapter-switch #map-label{width:220px;min-width:0;flex:1;height:30px;border:0;border-radius:0;padding:0 18px 0 5px;background:#fff;color:inherit;font-family:inherit;font-size:10px;pointer-events:auto;cursor:pointer;box-shadow:none}
+.chapter-switch #map-label:focus-visible{outline:1px solid #a1a1a1;outline-offset:-3px;border-radius:12px}
+.chapter-lead{font-size:calc(15px - 2pt);line-height:27px}
+@media(max-width:900px){
+ .chapter-switch{width:225px}
+ .chapter-switch #map-label{width:165px;font-size:9px}
+ .chapter-lead{font-size:calc(13px - 2pt);line-height:21px}
+}
+
+.nta-comparison{margin-top:28px}
+.nta-comparison-rows{max-height:480px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.nta-comparison-row{display:block;width:100%;border:0;border-bottom:1px solid #eeede9;background:#fff;color:inherit;font:inherit;text-align:left;padding:14px 6px;cursor:pointer}
+.nta-comparison-row:hover,.nta-comparison-row[aria-pressed=true]{background:#fafaf8}
+.nta-comparison-row:focus-visible{outline:1px solid #a1a1a1;outline-offset:-2px;border-radius:12px}
+.nta-comparison-title{display:block;font-size:10px;line-height:18px;overflow-wrap:anywhere;margin-bottom:8px}
+.nta-comparison-title small{display:block;font-size:8px;line-height:16px}
+.nta-comparison-pair{display:grid;grid-template-columns:90px minmax(0,1fr) 112px;gap:12px;align-items:center;font-size:9px;line-height:18px;margin:6px 0}
+.nta-comparison-track{display:block;position:relative;height:12px;background:#fafaf8}
+.nta-comparison-bar{display:block;height:100%}.nta-comparison-bar.before{background:#c9cbc5}.nta-comparison-bar.after{background:#73987b}
+.nta-comparison-value{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.nta-comparison-pair{grid-template-columns:72px minmax(0,1fr) 96px;gap:6px;font-size:8px}.nta-comparison-title{font-size:9px}}
+
+.floor-row,.floor-axis{grid-template-columns:minmax(140px,1.25fr) minmax(70px,1fr) 125px}
+.transfer-rows{max-height:440px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:900px){.floor-row,.floor-axis{grid-template-columns:minmax(90px,1.1fr) minmax(60px,1fr) 108px;gap:7px}}

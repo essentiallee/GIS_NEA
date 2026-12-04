@@ -15,7 +15,7 @@
 - Project to EPSG:2263, dissolve by `nta2020`, retain NTA name and borough.
 - Simplify 35 feet with topology preservation for display, then transform to EPSG:4326.
 - Output: 262 NTA areas. This display simplification was not used for earlier spatial assignments.
-- No funding, population, poverty, or zoning measures are stored in these polygons yet.
+- Current exports include recorded FY2024/FY2025 funding and net-change properties; population, poverty, and zoning measures are not joined.
 
 Original downloads remain outside this public website folder.
 
@@ -61,3 +61,50 @@ symbols use the directory's recorded discipline; co-located records may overlap.
 - [DCLA Cultural Organizations, NYC Open Data (u35m-9t32)](https://data.cityofnewyork.us/d/u35m-9t32).
 - [National Endowment for the Arts, About](https://www.arts.gov/about): agency role and arts participation.
 - [National Endowment for the Arts, 1989 Annual Report](https://www.arts.gov/sites/default/files/NEA-Annual-Report-1989.pdf): historical context for funding controversy.
+
+## Reserve scenario: Chapters 6–8
+
+`scenario.json` is generated from the same audited FY2022–FY2025 NEA
+transactions and historical location records. It adds no new awards, geocodes,
+or confirmed closures. It preserves signed observations alongside explicitly
+named modeled support, shortfalls, contributions, and transfers.
+
+Default scenario: 30% of nonnegative annual net support is set aside during
+FY2022–FY2024; recipients with positive FY2024 net funding may receive FY2025
+top-ups toward an assumed $25,000 support floor. Pools and transfers stay inside
+the recorded NTA. The assumption is not a verified survival standard or evidence
+that obligations were available as cash to save.
+
+The complete model remains in Python/DuckDB; JavaScript only renders prepared
+geometries and amounts. See [the processing guide](../processing/README.md) for
+eligibility, exclusions, rounding, case selection, and the earlier cost of saving.
+The original buffer and nearest-neighbor layers are retained for provenance but
+are no longer the Chapter 6–8 story.
+
+
+## Borough outlines and water background
+
+These are display layers, separate from the analytical 2020 NTAs and the
+funding model. The map uses darker gray borough boundaries and pale gray water.
+
+- [NYC DCP Borough Boundaries, water excluded](https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne).
+- [NYC OTI Planimetric Hydrography](https://data.cityofnewyork.us/Environment/NYC-Planimetric-Database-Hydrography/pjs3-c3z5): city rivers, bays, lakes, and other mapped water.
+- [U.S. Census 2024 county cartographic boundaries, 1:500,000](https://www.census.gov/geographies/mapping-files/2024/geo/carto-boundary-file.html): surrounding land context, including New Jersey and Long Island. NYC counties are replaced by the finer DCP shoreline.
+- [USGS NHD waterbody service](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12): the estuary polygon intersecting the Hudson River midpoint, completing the water across the state boundary.
+
+Python prepares a bounded regional water mask from the coastline and explicit
+water polygons. Context outside NYC is generalized. A one-foot overlay grid
+stabilizes topology; display simplification is 20 US survey feet for city/estuary
+geometries and 80 feet for surrounding counties. It does not change the funding
+analysis, original NTA assignments, or source transactions.
+
+Prepared files: `basemap.geojson` and `basemap-sources.json` (source URLs and
+checksums). Rebuild offline from the local cache with:
+
+```sh
+.venv/bin/python processing/basemap.py
+```
+
+On another computer, first run the same command with `--refresh` to download
+source snapshots into ignored `processing/build/basemap-cache/`. The normal
+funding pipeline leaves these independent basemap exports in place.

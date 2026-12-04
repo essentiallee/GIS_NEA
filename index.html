@@ -7,13 +7,13 @@
   <title>ALLIANCE PROTOCOL</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/site.css?v=20261203-full-participants">
 </head>
 <body>
   <main class="workspace" aria-label="Alliance Protocol story map">
     <section class="panel map-panel" aria-label="Interactive map">
       <div id="map"></div>
-      <div class="map-caption"><div class="chapter-switch"><button id="previous-chapter" type="button" aria-label="Previous chapter">&lt;</button><span id="map-label">01|08 Landscape</span><button id="next-chapter" type="button" aria-label="Go to next chapter">&gt;</button></div><button id="reset-view" type="button">Reset view</button></div>
+      <div class="map-caption"><div class="chapter-switch"><button id="previous-chapter" type="button" aria-label="Previous chapter">&lt;</button><select id="map-label" aria-label="Jump to chapter"><option value="0">01 | 08 Landscape</option></select><button id="next-chapter" type="button" aria-label="Go to next chapter">&gt;</button></div><button id="reset-view" type="button">Reset view</button></div>
       <p id="map-status" role="status">Loading the map…</p>
       <aside id="legend" aria-label="Legend for the current chapter" aria-live="polite"></aside>
       <div class="map-footer"><a href="data/README.md" target="_blank" rel="noopener">Sources &amp; data notes</a><span>Drag / zoom / click to explore</span></div>
@@ -42,6 +42,6 @@
       </section>
   </template>
   <noscript>This story needs JavaScript to display the interactive map.</noscript>
-  <script type="module" src="js/story.js"></script>
+  <script type="module" src="js/story.js?v=20261203-full-participants"></script>
 </body>
 </html>

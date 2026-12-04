@@ -169,3 +169,112 @@ Those remain explicit research or scenario steps.
 All 2,268 geolocated DCLA records are drawn as equal-size, single-outline rings. Color comes from the recorded DCLA discipline field, with 21 categories including Not recorded. The Python export supplies type colors and category record counts. Ring size changes only with zoom for legibility; it never represents funding, distance, density, or importance. Co-located records remain at their original coordinates and can overlap. There is no clustering, jitter, or invented venue location. The earlier ornamental concentric rings and squares have been removed from Chapter 1 and from the public data exports.
 
 The website and Figma use the same type palette in Chapters 1 and 7. The full category key shows record counts, not a historical count of open venues and not discipline-specific NEA funding. The directory-to-NEA discipline linkage remains pending.
+
+## Chapters 6–8: observed gaps and the reserve scenario
+
+The new study replaces the earlier Chapter 6 buffer story and Chapter 7 directory
+story. Those spatial tables remain available as historical exploratory work.
+Chapters 1–5 keep their existing observations and visualizations.
+
+### Follow the files in order
+
+1. `sql/03_recipient_years.sql` creates one row per recipient and fiscal year,
+   FY2022–FY2025. It sums signed transactions and records transaction counts.
+   The accepted historical annual series is checked for all four years.
+2. `sql/04_support_gaps.sql` fixes eligibility using positive FY2024 net funding.
+   It keeps signed FY2025 amounts, creates a separate nonnegative modeled
+   support column, and calculates a shortfall to the assumed floor.
+3. `sql/05_reserve_contributions.sql` creates recipient-year contributions,
+   retained support, annual NTA totals, cumulative reserves, and NTA budgets.
+   Saving is rounded half up to a cent per recipient-year.
+4. `reserve_scenario.py` assigns top-ups proportional to eligible shortfalls.
+   It distributes leftover pennies by largest fractional remainders, breaking
+   exact ties by recipient ID. It caps transfers at need and at each NTA pool.
+5. The pipeline exports `data/scenario.json`, a self-contained DuckDB database,
+   and CSV/Parquet reports. `js/scenario.js` displays prepared amounts, paths,
+   and chart fractions. Its five-second animations interpolate presentation
+   states; they do not run a second financial model.
+
+### Explicit assumptions
+
+Settings live in `processing/scenario-settings.json`. The default floor is
+$25,000 and the set-aside is 30%. This study fixes contribution years to
+FY2022–FY2024, the eligibility year to FY2024, and the shock year to FY2025.
+
+- Observed signed obligations are never overwritten. For the scenario only,
+  modeled support is `max(0, annual net obligations)`. Negative adjustments
+  are not interpreted as operating debt or a verified deficit.
+- All recipients with positive modeled support in a contribution year may
+  contribute, including donors who are not in the FY2024 recipient cohort.
+  Continued ability to contribute is assumed; historical operating status is
+  not independently verified.
+- Eligibility for top-ups requires positive FY2024 net funding. FY2025 entrants
+  are not added retrospectively to this cohort.
+- NTA assignments remain the historical recorded assignments. We do not model
+  relocations, reassign donors over time, or treat a recipient address as the
+  location of every public program.
+- No interest, earlier withdrawals, administrative fees, other revenue,
+  inflation adjustment, grant-payment timing, or cross-NTA transfers are
+  modeled. The scenario is not evidence that actual awards could be banked or
+  redistributed under grant terms.
+- Unassigned NTAs never share a single generic pool. Their modeled
+  contributions and shortfalls are reported separately and receive no
+  neighborhood transfers. Assigned recipients without drawable coordinates
+  remain in their NTA's accounting but cannot appear as map points.
+- An assumed support floor is not a verified survival cost. We have no complete
+  operating budgets or institutional closure data. A missing transaction-year
+  means no record in this extract, not proof of no funding from other sources.
+
+### Why these three core examples?
+
+Midtown–Times Square has the largest signed dollar decline among the compared
+NTA funding series. Carroll Gardens–Cobble Hill–Gowanus–Red Hook has a pool that
+barely covers modeled floor gaps; its result cannot be attributed to Red Hook
+alone. Flatbush illustrates an insufficient reserve. These are purposive,
+contrasting cases, not a random sample or a citywide causal finding.
+
+With the current inputs and defaults:
+
+| NTA | Reserve | Eligible floor gaps | Covered |
+|---|---:|---:|---:|
+| Carroll Gardens–Cobble Hill–Gowanus–Red Hook | $521,389.50 | $510,000 | 100% |
+| Midtown–Times Square | $1,564,330.20 | $675,000 | 100% |
+| Flatbush | $15,000 | $50,000 | 30% |
+
+### Display selection is separate from the complete model
+
+Chapter 6 includes all 434 cohort records in expandable NTA groups, with eight unassigned records kept separately. Count clusters link map selections to chart groups. Bars stop at the assumed floor; detail cards retain full amounts.
+
+Chapter 7 represents every contributor with positive simulated savings in FY2022–24. Chapter 8 lists every FY2024-positive cohort recipient, including those already above the floor. Mapped records receive numbered points; shared addresses use grouped labels and a popup selector. Unlocated records remain in the model. No display sample cap is applied. Motion paths are schematic allocation links, not travel routes or verified partnerships. The pool anchor is an NTA representative point, not a bank address.
+
+Chapter 6's comparison bars use FY2024 support: green is positive net support, gray is the remaining gap to the assumed floor, and labels retain the full support amount / floor. FY2025 support, shortfall, map shades and group counts remain explicitly labeled as FY2025. Changing the baseline bar display does not change the FY2025 allocation model.
+
+### Accounting checks and saved reports
+
+The pipeline checks all four observed years against the accepted series;
+contribution + retained support = modeled support; every transfer is between
+zero and recipient need; NTA transfers equal available amounts; and no
+ineligible or unassigned recipient receives a top-up. Source hashes and settings
+are recorded in `data/processing-manifest.json`.
+
+Reports in `processing/build/reports` include `recipient_years.csv`,
+`support_gaps.csv`, `reserve_contributions.csv`, `nta_reserve_history.csv`,
+`nta_scenario_budget.csv`, and `scenario_allocations.csv` / `.parquet`.
+Saving's earlier cost is visible in the notebook and Chapter 7: recipients at
+or above the assumed floor before contributing may fall below it afterward.
+
+Run the allocator tests and a read-only comparison query:
+
+```sh
+.venv/bin/python -m unittest discover -s processing -p 'test_*.py'
+.venv/bin/python processing/query.py --file processing/sql/scenario_questions.sql
+```
+
+`workflow.ipynb` is a native VS Code notebook. All explanations use `#`
+comments. Open it with the local `.venv` kernel and run the cells in order.
+
+Chapter 6 exports `cohort_groups`: every FY2024-positive recipient, grouped by NTA with DuckDB counts. Python prepares the Chapter 5 NTA hue, dark below-floor color, light sufficient-support color, and sorted recipient IDs. All 434 records stay in the chart, including eight in a separate unassigned group. The browser only expands groups, renders prepared bars, and zooms to existing coordinates; it does not recalculate financial amounts or assign neighborhoods.
+
+Chapter 6 count markers use fixed NTA groups, polygon-interior anchor coordinates, and full NTA bounds prepared by DuckDB/Python. They total 426 assigned cohort recipients across 80 NTAs; eight unassigned records stay in the chart. Screen-space label separation adds anchor links without changing any data coordinates. Selecting a count opens its NTA chart group and fits the map to the neighborhood; chart headings perform the same zoom.
+
+Chapters 7–8 offer every one of the 262 boundary NTAs through a citywide polygon map and an accessible NTA selector. Midtown–Times Square, the Red Hook-area NTA, and Flatbush remain the core shortcuts. Other historical cases, including Fort Greene, use the same rules. NTAs with no assigned NEA records receive explicit zero-record cases and no inferred transfers. The chart uses one common dollar scale across all selectable examples.
