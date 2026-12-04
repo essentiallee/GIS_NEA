@@ -292,3 +292,11 @@ h1{font-size:15px;line-height:22px;font-weight:700;margin:0}
 .floor-row,.floor-axis{grid-template-columns:minmax(140px,1.25fr) minmax(70px,1fr) 125px}
 .transfer-rows{max-height:440px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 @media(max-width:900px){.floor-row,.floor-axis{grid-template-columns:minmax(90px,1.1fr) minmax(60px,1fr) 108px;gap:7px}}
+
+.legend-header{cursor:pointer}
+.legend-toggle{font-family:inherit;font-size:9px;line-height:20px;min-width:54px;min-height:24px;color:inherit;white-space:nowrap;cursor:pointer}
+.legend-toggle:focus-visible{outline:1px solid #a1a1a1;border-radius:8px;outline-offset:2px}
+.legend-content[hidden]{display:none}
+@media(max-width:900px){#legend.is-collapsed{max-width:calc(100% - 28px);padding:10px 16px}.legend-toggle{font-size:8px}}
+
+.legend-toggle{display:flex;align-items:center;justify-content:center;min-width:28px;padding:0 4px}.legend-toggle svg{display:block;flex:none}

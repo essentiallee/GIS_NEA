@@ -17,7 +17,8 @@ let baseZoom = 9.5;
 let popup;
 let scenarioView;
 let transitionProgress = 1;
-const legendOpen = {3:false};
+const legendOpen = Array(8).fill(true);
+legendOpen[3] = false;
 let values = { growth: 0, year: 0, group: 0 };
 
 const map = new maplibregl.Map({
@@ -289,16 +290,31 @@ function renderLegend(index, data) {
   const badges = ['Landscape','FY2024','FY2025','NTA groups','Loss / gain','Floor','Reserve','Redistribute'];
   document.querySelector('#map-label').value = String(index);
   legend.classList.toggle('chart-legend',index===4);
-  legend.classList.toggle('is-collapsed',index===3 && !legendOpen[3]);
+  legend.classList.toggle('is-collapsed',!legendOpen[index]);
   const content = document.createElement('div'); content.className='legend-content';
   for(const node of [...legend.children]) if(node!==title) content.append(node);
   const header=document.createElement('div');header.className='legend-header';
   header.append(title);legend.append(header,content);
-  if(index===3){
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='legend-toggle';
-    function sync(){const open=legendOpen[3];toggle.textContent=open?'×':'+';toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close NTA legend':'Open NTA legend');content.hidden=!open;legend.classList.toggle('is-collapsed',!open);const details=content.querySelector('details');if(details)details.open=true;}
-    toggle.addEventListener('click',()=>{legendOpen[3]=!legendOpen[3];sync();});header.append(toggle);sync();
+  content.id='legend-content';
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='legend-toggle';
+  toggle.setAttribute('aria-controls',content.id);
+  function sync(){
+    const open=legendOpen[index];
+    toggle.replaceChildren();
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('width','14');icon.setAttribute('height','14');icon.setAttribute('aria-hidden','true');
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',open?'M4 10 L8 6 L12 10':'M4 6 L8 10 L12 6');
+    path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.25');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+    icon.append(path);toggle.append(icon);
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.setAttribute('aria-label',(open?'Collapse':'Expand')+' chapter '+(index+1)+' legend');
+    content.hidden=!open;legend.classList.toggle('is-collapsed',!open);
+    if(index===3){const details=content.querySelector('details');if(details)details.open=true;}
   }
+  header.addEventListener('click',()=>{legendOpen[index]=!legendOpen[index];sync();});
+  header.append(toggle);sync();
+
 
 }
 
