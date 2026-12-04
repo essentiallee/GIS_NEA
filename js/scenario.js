@@ -3,7 +3,8 @@
 export function createScenario(map, maplibregl, data) {
   const floor = data.settings.floor_usd * 100;
   const byId = new Map(data.recipients.map(row => [row.id, row]));
-  const cases = new Map(data.cases.map(row => [row.id, row]));
+  const visibleCases = data.cases.filter(row=>row.recipient_ids.length>0);
+  const cases = new Map(visibleCases.map(row => [row.id, row]));
   const tabs = data.settings.case_ntas;
   const empty = {type:'FeatureCollection',features:[]};
   const cents = value => new Intl.NumberFormat('en-US', {
@@ -93,7 +94,7 @@ export function createScenario(map, maplibregl, data) {
   six.append(element('p','scenario-note',
     'All '+data.stats.eligible+' FY2024-positive records. Select an NTA count on the map or an NTA heading below to zoom to the neighborhood and open its institutions.'));
   six.append(element('p','scenario-note',
-    'Chart: green = FY2024 positive net support; gray = amount needed to reach the assumed '+cents(floor)+' floor. Labels show FY2024 support / floor. Map point shades and group counts still describe FY2025 shortfalls.'));
+    'Chart: NTA color = FY2024 positive net support; gray = amount needed to reach the assumed '+cents(floor)+' floor. Labels show FY2024 support / floor. Map point shades and group counts still describe FY2025 shortfalls.'));
   const floorAxis=element('div','floor-axis');
   floorAxis.append(element('span','','Recipient'),element('span','','$0 → '+cents(floor)+' assumed floor'),element('span','','FY2024 / floor'));
   const list = element('div','floor-rows');
@@ -127,7 +128,7 @@ export function createScenario(map, maplibregl, data) {
       label.append(element('small','',row.coordinates?'Select to zoom to location':'Location unavailable · detail only'));
       const plot=element('span','floor-plot');
       const support=element('span','floor-support');
-      support.style.width=row.baseline_support_fraction*100+'%';support.style.background=green;
+      support.style.width=row.baseline_support_fraction*100+'%';support.style.background=row.nta_color;
       const gap=element('span','floor-gap');
       gap.style.left=row.baseline_support_fraction*100+'%';gap.style.width=row.baseline_gap_fraction*100+'%';gap.style.background='#e4e5e0';
       plot.append(support,gap);
@@ -226,11 +227,11 @@ export function createScenario(map, maplibregl, data) {
   const exploreControls=[];
   function addExplorer(node){
     const controls=element('div','case-tabs');
-    const overview=element('button','case-tab','All NYC NTAs');overview.type='button';
+    const overview=element('button','case-tab','NTAs with data');overview.type='button';
     overview.addEventListener('click',showNtaOverview);
     const label=element('label','scenario-note','Select NTA '),select=element('select','scenario-nta-select');
     select.setAttribute('aria-label','Visualize any NYC NTA');
-    for(const c of [...data.cases].sort((a,b)=>a.name.localeCompare(b.name))){
+    for(const c of [...visibleCases].sort((a,b)=>a.name.localeCompare(b.name))){
       const option=element('option','',c.name+' · '+c.id+(c.recipient_ids.length?'':' · no NEA records'));
       option.value=c.id;select.append(option);
     }
@@ -257,11 +258,11 @@ export function createScenario(map, maplibregl, data) {
   const context=element('p','scenario-note');eight.append(context);
   const ntaComparison=element('section','nta-comparison');
   ntaComparison.setAttribute('aria-label','All NTA support before and after Alliance Protocol redistribution');
-  ntaComparison.append(element('h3','scenario-heading','Every NTA / FY2025 before and after'),
-    element('p','scenario-note','Gray = FY2025 positive net support. Green = support after the speculative Alliance Protocol redistribution. Each pair totals all recorded recipients in the NTA; only eligible FY2024 recipients receive top-ups. All bars share one linear dollar scale.'));
+  ntaComparison.append(element('h3','scenario-heading','NTAs with NEA records / FY2025 before and after'),
+    element('p','scenario-note','Lighter NTA color = FY2025 positive net support. Darker NTA color = support after the speculative Alliance Protocol redistribution. Each pair totals all recorded recipients in the NTA; only eligible FY2024 recipients receive top-ups. All bars share one linear dollar scale.'));
   const ntaRows=element('div','nta-comparison-rows');ntaRows.tabIndex=0;
-  ntaRows.setAttribute('aria-label',data.cases.length+' NTA comparisons; select a row to visualize that neighborhood');
-  for(const c of [...data.cases].sort((a,b)=>b.after_support_cents-a.after_support_cents||a.name.localeCompare(b.name))){
+  ntaRows.setAttribute('aria-label',visibleCases.length+' NTA comparisons; select a row to visualize that neighborhood');
+  for(const c of [...visibleCases].sort((a,b)=>b.after_support_cents-a.after_support_cents||a.name.localeCompare(b.name))){
     const button=element('button','nta-comparison-row');button.type='button';button.dataset.nta=c.id;
     const title=element('span','nta-comparison-title',c.name+' · '+c.id);
     title.append(element('small','',c.recipient_count+' recorded recipients · simulated addition '+cents(c.transferred_cents)));
@@ -272,7 +273,7 @@ export function createScenario(map, maplibregl, data) {
     ]){
       const line=element('span','nta-comparison-pair');
       const track=element('span','nta-comparison-track'),bar=element('span','nta-comparison-bar '+kind);
-      bar.style.width=fraction*100+'%';track.append(bar);
+      bar.style.width=fraction*100+'%';bar.style.background=c.color;bar.style.opacity=kind==='before'?'0.4':'1';track.append(bar);
       line.append(element('span','',label),track,element('span','nta-comparison-value',cents(value)));
       button.append(line);
     }
@@ -280,7 +281,7 @@ export function createScenario(map, maplibregl, data) {
     button.addEventListener('click',()=>chooseCase(c.id));ntaRows.append(button);
   }
   ntaComparison.append(ntaRows,element('p','scenario-note',
-    data.cases.length+' NTAs, including zero-record areas. Unassigned recipients remain outside NTA pooling. Negative annual net adjustments remain in the source ledger; this comparison uses the scenario’s nonnegative support measure. Select an NTA row to update the map and recipient details.'));
+    visibleCases.length+' NTAs with assigned NEA records. Areas without records are omitted. Unassigned recipients remain outside NTA pooling. Negative annual net adjustments remain in the source ledger; this comparison uses the scenario’s nonnegative support measure. Select an NTA row to update the map and recipient details.'));
   eight.append(ntaComparison);
   addExplorer(eight);
   // The five-second sequence starts automatically when its chapter becomes active.
@@ -399,9 +400,10 @@ export function createScenario(map, maplibregl, data) {
     function layer(id,type,sourceId,paint,extra={}){
       map.addLayer({id,type,source:sourceId,paint,layout:{visibility:'none'},...extra});
     }
-    const colors=['match',['get','nta2020'],...data.cases.flatMap(c=>[c.id,c.color]),'#b9bcb4'];
-    layer('scenario-explore-fill','fill','ntas',{'fill-color':colors,'fill-opacity':.32});
-    layer('scenario-explore-lines','line','ntas',{'line-color':'#a1a1a1','line-width':.6});
+    const colors=['match',['get','nta2020'],...visibleCases.flatMap(c=>[c.id,c.color]),'#b9bcb4'];
+    const withRecords=['in',['get','nta2020'],['literal',visibleCases.map(c=>c.id)]];
+    layer('scenario-explore-fill','fill','ntas',{'fill-color':colors,'fill-opacity':.32},{filter:withRecords});
+    layer('scenario-explore-lines','line','ntas',{'line-color':'#a1a1a1','line-width':.6},{filter:withRecords});
     map.on('click','scenario-explore-fill',event=>{
       const id=event.features?.[0]?.properties.nta2020;
       if(active>=6&&exploring&&cases.has(id))chooseCase(id);
@@ -472,7 +474,7 @@ export function createScenario(map, maplibregl, data) {
     }
   }
   const pool=element('div','scenario-pool');
-  pool.append(element('span','pool-caption','NTA POOL'),element('strong','pool-value',''),element('small','','Diagram account · not a bank address'));
+  pool.append(element('strong','pool-neighborhood',current.name),element('span','pool-caption','NTA POOL'),element('strong','pool-value',''),element('small','','Diagram account · not a bank address'));
   function caseMap() {
     popup?.remove();
     for(const id of ['scenario-neighborhood-fill','scenario-neighborhood-line']) map.setFilter(id,['==',['get','nta2020'],current.id]);
@@ -487,6 +489,7 @@ export function createScenario(map, maplibregl, data) {
     map.setPaintProperty('scenario-case-points','circle-stroke-color',current.color);
     map.setPaintProperty('scenario-moving-pulses','circle-color',active===6?current.color:green);
     drawLabels(active===6?current.donor_labels:current.recipient_labels);
+    pool.querySelector('.pool-neighborhood').textContent=current.name;
     pool.style.setProperty('--pool-color',current.color);
     poolMarker?.remove();
     poolMarker=new maplibregl.Marker({element:pool}).setLngLat(current.coordinates).addTo(map);

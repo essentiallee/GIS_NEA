@@ -1,18 +1,1 @@
-{
-  "floor_usd": 25000,
-  "savings_percent": 30,
-  "contribution_years": [
-    2022,
-    2023,
-    2024
-  ],
-  "baseline_year": 2024,
-  "shock_year": 2025,
-  "duration_seconds": 5,
-  "default_nta": "MN0502",
-  "case_ntas": [
-    "MN0502",
-    "BK0601",
-    "BK1401"
-  ]
-}
+{"floor_usd":25000,"savings_percent":30,"contribution_years":[2022,2023,2024],"baseline_year":2024,"shock_year":2025,"duration_seconds":5,"default_nta":"BK0601","case_ntas":["MN0502","BK0601","BK1401"]}

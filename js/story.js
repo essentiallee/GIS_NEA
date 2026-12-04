@@ -1,4 +1,4 @@
-import { createScenario } from './scenario.js?v=20261203-full-participants';
+import { createScenario } from './scenario.js?v=20261203-pool-name';
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6/dist/maplibre-gl.mjs';
 
 // This small file replaces the template's full-page story layout with two panels.
@@ -17,8 +17,7 @@ let baseZoom = 9.5;
 let popup;
 let scenarioView;
 let transitionProgress = 1;
-const legendOpen = Array(8).fill(true);
-legendOpen[3] = false;
+const legendOpen = Array(8).fill(false);
 let values = { growth: 0, year: 0, group: 0 };
 
 const map = new maplibregl.Map({
@@ -205,7 +204,7 @@ function renderLegend(index, data) {
     [[key,'Numbered circle: cohort institution count in one NTA','ring'],
       [key,'Fine links anchor separated count labels to their NTA','line'],
       [key,'NTA hue: same neighborhood colors as Chapter 5'],
-      [green,'Chart green: FY2024 positive net support'],
+      [key,'Chart NTA color: FY2024 positive net support'],
       ['#e4e5e0','Chart gray: FY2024 gap to the assumed floor'],
       ['#766b7f','Map dark NTA fill: FY2025 below '+floorLabel],
       ['#d8d2dc','Map light NTA fill: FY2025 at or above '+floorLabel],
@@ -223,8 +222,7 @@ function renderLegend(index, data) {
   const exploring=index>=6&&scenarioView?.exploring;
   if(exploring)rows[index]=[
     [caseColor,'NTA color: select a neighborhood to run its scenario'],
-    ['#b9bcb4','Gray NTA: no assigned NEA records in this dataset'],
-    ['#a1a1a1','NTA boundary; every neighborhood is selectable','line']
+    ['#a1a1a1','Boundary of an NTA with assigned NEA records','line']
   ];
   if (index === 0) rows[index] = data.venueTypes.map(t=>[t.color,`${t.type} · ${t.count}`,'ring']);
   legend.classList.toggle('venue-legend',index === 0);
@@ -234,12 +232,12 @@ function renderLegend(index, data) {
     'Total funding fell 58.1%, unevenly: 112 mapped recipients increased; 351 decreased. Heights use the same scale as FY2024 and show positive net amounts only. Lincoln Center: $145,000 to −$75,000; its bar stops at zero, while the signed −$220,000 change remains in the records. Extremes are ranked by mapped recipient dollar change; tied increases are both highlighted.',
     'Example NTA hues are listed above; the full key is below. Color identifies neighborhood, not funding rank. Height = positive FY2025 recipient net obligations (USD).',
     'One bar = one NTA, using the same neighborhood hue as Chapter 4. All decrease magnitudes are stacked below all increase magnitudes. Height = total absolute recipient change, not net funding: net change = upper gains minus lower losses. $100,000 = 1,200 map meters; this is not building height. Select a slice to inspect its recipient.',
-    'Chart uses the FY2024 baseline; map shades and group counts describe FY2025. NTA count circles group the FY2024-positive cohort, not all cultural venues. Select a circle to zoom and open its chart group; select an NTA heading to zoom from the chart. Individual dark/light recipient points appear in the selected NTA or at closer zoom. All '+data.scenario.stats.eligible+' cohort records remain in the chart: '+data.scenario.stats.mapped+' have mapped locations; '+data.scenario.stats.unmapped_coordinates+' remain listed without coordinates. '+data.scenario.stats.below+' fall below the assumed floor. Chart: green FY2024 support + gray gap to '+floorLabel+'; labels show FY2024 support / floor. Open an NTA and select an institution to zoom in. The floor is not a verified survival cost.',
+    'Chart uses the FY2024 baseline; map shades and group counts describe FY2025. NTA count circles group the FY2024-positive cohort, not all cultural venues. Select a circle to zoom and open its chart group; select an NTA heading to zoom from the chart. Individual dark/light recipient points appear in the selected NTA or at closer zoom. All '+data.scenario.stats.eligible+' cohort records remain in the chart: '+data.scenario.stats.mapped+' have mapped locations; '+data.scenario.stats.unmapped_coordinates+' remain listed without coordinates. '+data.scenario.stats.below+' fall below the assumed floor. Chart: NTA-colored FY2024 support + gray gap to '+floorLabel+'; labels show FY2024 support / floor. Open an NTA and select an institution to zoom in. The floor is not a verified survival cost.',
     data.scenario.settings.savings_percent+'% saved / '+(100-data.scenario.settings.savings_percent)+'% retained in FY2022–24. Pool totals include all contributors in this NTA. Numbers identify all mapped contributors ranked by total simulated contribution, not by annual grant amount. Select a numbered point for its FY2022–24 yearly set-asides and total. The pool node is a diagram account, not a bank address. Co-located records remain overlapped.',
     'Same '+data.scenario.settings.savings_percent+'% rule and assumed floor in each case. Transfers are proportional to shortfalls, capped at need and restricted to the NTA. All cohort recipients are listed; mapped recipients have numbered points. Paths illustrate allocations, not verified partnerships or cash transfers. Reaching the floor does not establish survival.'
 
   ];
-  if(exploring)notes[index]='Citywide selection view. Choose an NTA on the map or in the NTA selector. The same 30% set-aside and $25,000 assumed floor apply everywhere. Gray areas have no assigned NEA records in this dataset; this does not establish the absence of cultural institutions.';
+  if(exploring)notes[index]='Citywide selection view. Choose an NTA on the map or in the NTA selector. The same 30% set-aside and $25,000 assumed floor apply everywhere. Only NTAs with assigned NEA records are shown as selectable blocks; unshaded areas are outside this dataset.';
   if (index === 3) rows[index].push(['#999999','Hollow point: no positive FY2025 recipient net amount','ring']);
   rows[index].push(['#8d9092','NYC borough boundaries','line'],['#f1f2f2','Water']);
   if (index > 0) rows[index].push(['#b9bcb4','2020 NTA boundaries','line']);
@@ -319,6 +317,7 @@ function renderLegend(index, data) {
 }
 
 function activate(index, data) {
+  if(index !== activeChapter) legendOpen[index] = false;
   activeChapter = index;
   document.querySelector('#next-chapter').disabled=index===7;
   document.querySelector('#next-chapter').setAttribute('aria-label',index===7?'Last chapter':'Go to chapter '+(index+2));
@@ -334,6 +333,7 @@ function activate(index, data) {
   ['nta-change','buffers-fill','buffers-lines','proposal-links','proposal-rings',
     'recipient-ground','funding','change-extremes','nta-funding','nta-change-stacks','negative-markers','anchor-points'].forEach(id => visible(id, false));
   map.setPaintProperty('nta-fill', 'fill-opacity', ['case',['get','has_funding_records'], index === 3 ? .1 : index === 4 ? .04 : 0, 0]);
+  map.setFilter('nta-lines',index>=6?['in',['get','nta2020'],['literal',data.scenario.cases.filter(c=>c.recipient_ids.length>0).map(c=>c.id)]]:null);
   map.setPaintProperty('nta-lines','line-width',index === 0 ? .3 : .45);
   map.setPaintProperty('nta-lines','line-opacity',index === 0 ? .4 : .7);
   const typedVenues = index === 0;
