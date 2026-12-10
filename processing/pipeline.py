@@ -16,8 +16,7 @@ import pyproj
 
 from reserve_scenario import build_scenario
 
-# Use installed projection definitions consistently, including offline/local runs.
-# An unavailable remote grid must not turn projected coordinates into infinity.
+
 pyproj.network.set_network_enabled(False)
 
 ROOT = Path(__file__).resolve().parents[1]
